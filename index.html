@@ -40,6 +40,11 @@ input::placeholder{color:#9eacbc}
 .detail img{width:100%;border-radius:12px}
 .detail h2{margin-top:0}
 footer{text-align:center;font-size:12px;color:#91a1b5;margin:30px 0}
+.trailer-area{margin-top:22px;padding-top:16px;border-top:1px solid #ffffff22}
+.trailer-area h3{color:var(--accent);margin:0 0 12px}
+.trailer-frame{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000;margin-top:12px}
+.trailer-link{display:inline-block;margin-top:10px;text-decoration:none;color:#ffbd8b;border:1px solid #ffffff35;padding:10px 14px;border-radius:22px}
+.language-note{margin-top:16px;padding:12px;border-radius:12px;background:#ffffff0c;color:#c7d3df;font-size:13px;line-height:1.5}
 @media(max-width:560px){body{padding:10px}.detail{grid-template-columns:1fr}.detail img{max-width:190px;margin:auto}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
@@ -236,7 +241,33 @@ async function showDetail(id,type){
   info.append(h,meta,overview);
   if(d.genres&&d.genres.length){const genres=document.createElement('p');genres.className='note';genres.textContent='Géneros: '+d.genres.map(x=>x.name).join(', ');info.append(genres)}
   if(type==='tv'&&d.number_of_seasons){const seasons=document.createElement('p');seasons.className='note';seasons.textContent='Temporadas: '+d.number_of_seasons+' · Episodios: '+(d.number_of_episodes||'No informado');info.append(seasons)}
-  wrap.append(img,info);const root=document.getElementById('detailContent');root.innerHTML='';root.appendChild(wrap);
+  wrap.append(img,info);
+  const trailerArea=document.createElement('section');trailerArea.className='trailer-area';
+  const trailerHeading=document.createElement('h3');trailerHeading.textContent='Tráiler oficial';trailerArea.appendChild(trailerHeading);
+  const videos=(d.videos&&Array.isArray(d.videos.results))?d.videos.results:[];
+  const youtubeTrailers=videos.filter(v=>v.site==='YouTube'&&v.key&&['Trailer','Teaser'].includes(v.type));
+  youtubeTrailers.sort((a,b)=>{
+   const score=v=>(v.official?4:0)+(v.iso_639_1==='es'?3:0)+(v.type==='Trailer'?2:0);
+   return score(b)-score(a);
+  });
+  if(youtubeTrailers.length){
+   const chosen=youtubeTrailers[0];
+   const frame=document.createElement('iframe');frame.className='trailer-frame';
+   frame.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(chosen.key);
+   frame.title='Tráiler de '+titleOf(d,type);frame.loading='lazy';
+   frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+   frame.referrerPolicy='strict-origin-when-cross-origin';frame.allowFullscreen=true;
+   trailerArea.appendChild(frame);
+   const link=document.createElement('a');link.className='trailer-link';link.href='https://www.youtube.com/watch?v='+encodeURIComponent(chosen.key);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Abrir tráiler en YouTube';trailerArea.appendChild(link);
+   const trailerNote=document.createElement('p');trailerNote.className='note';
+   trailerNote.textContent=(chosen.official?'Video marcado como oficial por TMDB. ':'')+(chosen.iso_639_1==='es'?'Tráiler en español.':'El idioma del tráiler puede variar.');trailerArea.appendChild(trailerNote);
+  }else{
+   const noTrailer=document.createElement('p');noTrailer.className='note';noTrailer.textContent='TMDB no encontró un tráiler de YouTube para este título.';trailerArea.appendChild(noTrailer);
+  }
+  const languageNote=document.createElement('div');languageNote.className='language-note';
+  languageNote.textContent='Idioma y disponibilidad: la información y sinopsis se solicitan en español. TMDB no confirma de forma fiable qué títulos tienen doblaje o subtítulos en español; eso depende de cada distribuidor o plataforma. El tráiler puede estar en otro idioma.';
+  trailerArea.appendChild(languageNote);
+  const root=document.getElementById('detailContent');root.innerHTML='';root.append(wrap,trailerArea);
  }catch(e){document.getElementById('detailContent').textContent=e.message}
 }
 const grid=document.getElementById('countryGrid');
@@ -247,5 +278,5 @@ countries.forEach(([name,code])=>{
 if(apiKey){document.getElementById('apiKey').value=apiKey;}
 </script>
 </body>
-  </html>
-  
+ </html>
+ 
